@@ -1,0 +1,72 @@
+# =====================================================================
+# .htaccess — CodeIgniter 3 (Apache)
+# Taruh file ini di ROOT project, sejajar dengan index.php
+# Pastikan module mod_rewrite Apache aktif: sudo a2enmod rewrite
+# =====================================================================
+
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	# Ganti sesuai sub-folder instalasi, contoh: RewriteBase /lelang/
+	RewriteBase /omera_auction
+
+	# Alihkan http -> https (aktifkan setelah SSL terpasang)
+	# RewriteCond %{HTTPS} off
+	# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+	# Hilangkan index.php dari URL
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteRule ^(.*)$ index.php/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+	# Fallback jika mod_rewrite tidak aktif: tampilkan pesan alih-alih 404 blank
+	ErrorDocument 404 index.php
+</IfModule>
+
+# ---------------------------------------------------------------------
+# Blokir akses langsung ke folder application/ dan system/
+# (index.html di tiap folder sudah mencegah listing, ini lapisan tambahan
+# untuk mencegah akses file .php di dalamnya secara langsung lewat URL)
+# ---------------------------------------------------------------------
+RewriteCond %{REQUEST_URI} ^/(application|system)/.*$ [OR]
+RewriteCond %{REQUEST_URI} ^/(application|system)$
+RewriteRule ^(.*)$ index.php?/$1 [L]
+
+# ---------------------------------------------------------------------
+# Blokir akses ke file-file sensitif
+# ---------------------------------------------------------------------
+<FilesMatch "\.(sql|log|env|md|gitignore|htpasswd)$">
+	Require all denied
+</FilesMatch>
+
+# Blokir akses ke file config secara spesifik (proteksi berlapis)
+<Files "database.php">
+	Require all denied
+</Files>
+
+# ---------------------------------------------------------------------
+# Nonaktifkan directory listing
+# ---------------------------------------------------------------------
+Options -Indexes
+
+# ---------------------------------------------------------------------
+# Batasi upload besar tidak wajar (samakan dengan max_size di config upload)
+# ---------------------------------------------------------------------
+<IfModule mod_php7.c>
+	php_value upload_max_filesize 5M
+	php_value post_max_size 6M
+</IfModule>
+<IfModule mod_php8.c>
+	php_value upload_max_filesize 5M
+	php_value post_max_size 6M
+</IfModule>
+
+# ---------------------------------------------------------------------
+# Header keamanan dasar
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+	Header set X-Content-Type-Options "nosniff"
+	Header set X-Frame-Options "SAMEORIGIN"
+	Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
